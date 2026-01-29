@@ -1,0 +1,57 @@
+services:
+  # 1. Federated Learning Server
+  - type: web
+    name: fmics-server
+    env: docker
+    plan: free
+    dockerCommand: python server/server_app.py
+    envVars:
+      - key: NUM_ROUNDS
+        value: 100
+      - key: SERVER_ADDRESS
+        value: 0.0.0.0:8080
+      - key: PORT
+        value: 8080
+    healthCheckPath: /
+    # Note: For gRPC, we might need to configure Render explicitly to support HTTP/2 in settings if not auto-detected.
+
+  # 2. FL Client 1
+  - type: worker
+    name: fmics-client-1
+    env: docker
+    plan: free
+    dockerCommand: python client/client_app.py
+    envVars:
+      - key: PARTITION_ID
+        value: 0
+      - key: NUM_CLIENTS
+        value: 2
+      - key: SERVER_ADDRESS
+        value: fmics-server:8080 # Internal private networking
+      # Root CA needed if TLS is enabled. For now, we assume insecure internal, or we need to check in certificates.
+      # If using TLS, we need to ensure certs are in the image.
+
+  # 3. FL Client 2
+  - type: worker
+    name: fmics-client-2
+    env: docker
+    plan: free
+    dockerCommand: python client/client_app.py
+    envVars:
+      - key: PARTITION_ID
+        value: 1
+      - key: NUM_CLIENTS
+        value: 2
+      - key: SERVER_ADDRESS
+        value: fmics-server:8080
+
+  # 4. Inference API
+  - type: web
+    name: fmics-inference
+    env: docker
+    plan: free
+    dockerCommand: uvicorn inference.api:app --host 0.0.0.0 --port 10000
+    envVars:
+      - key: PORT
+        value: 10000
+    healthCheckPath: /health

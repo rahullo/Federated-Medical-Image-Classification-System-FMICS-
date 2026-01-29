@@ -64,8 +64,18 @@ if __name__ == "__main__":
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     client = FlowerClient(partition_id, num_clients, device).to_client()
     
+    # Load Root CA
+    try:
+        with open(".cache/certificates/ca.crt", "rb") as f:
+            root_certificates = f.read()
+        print("Root CA loaded for TLS.")
+    except FileNotFoundError:
+        print("Root CA not found. Running in insecure mode.")
+        root_certificates = None
+
     # Start NumPyClient
     fl.client.start_client(
         server_address=server_address,
         client=client,
+        root_certificates=root_certificates, # Secure connection
     )

@@ -1,8 +1,39 @@
 # Federated Medical Image Classification System (FMICS)
 
 A privacy-preserving federated learning system for medical image classification using Flower, PyTorch, and MedMNIST.
+# Federated Medical Image Classification System (FMICS)
 
-## 1. Setup & Installation
+A privacy-preserving federated learning system for medical image classification using Flower, PyTorch, and MedMNIST.
+
+## System Architecture: How It Works
+
+### 1. Federated Learning (The Core)
+**What it does:** Trains a global AI model across multiple hospitals (clients) without moving patient data.
+**How:**
+- **Server**: Orchestrates the training. Sends the global model to clients.
+- **Clients**: Receive the model, train it locally on their private data (`PneumoniaMNIST`), and send back *updates* (gradients/weights), not data.
+- **Aggregation**: Server averages the updates (FedAvg) to improve the global model.
+
+### 2. Privacy (Differential Privacy)
+**What it does:** Guarantees that the global model cannot memorize or leak specific patient details.
+**How:**
+- **Opacus**: We wrap the client's optimizer.
+- **Mechanism**: Before sending updates to the server, the client clips gradients (to limit impact of one sample) and adds Gaussian noise. This is **DP-SGD**.
+
+### 3. Security (TLS/SSL)
+**What it does:** Encrypts communication so no one can intercept model weights in transit.
+**How:**
+- **Certificates**: We generate a self-signed Root CA and Server Certificate.
+- **Handshake**: The Client uses the Root CA to verify the Server's identity before connecting via secure gRPC.
+
+### 4. Deployment
+**What it does:** Runs the system in a portable, reproducible environment.
+**How:**
+- **Docker**: Packages the code and dependencies into a single image.
+- **Docker Compose**: Spins up a local network with 1 Server and 2 isolated Clients.
+
+---
+
 Prerequisites: Python 3.10+, Docker (optional).
 
 ```bash
@@ -31,6 +62,24 @@ Deploy the Server and Clients as separate containers.
 docker-compose up --build
 ```
 *This uses `docker-compose.yml` to orchestrate the swarm locally.*
+
+### Option B: Kubernetes Cluster
+Deploy to a K8s cluster using the provided manifests.
+
+```bash
+# Apply Server and Client deployments
+kubectl apply -f k8s/deployment.yaml
+```
+*Note: Ensure your `kubectl` is configured and the docker image `fmics:latest` is available to the cluster (or push to a registry).*
+
+### Option C: Render.com
+Deploy using the Blueprint.
+
+1.  Push this repository to GitHub/GitLab.
+2.  Login to [RenderDashboard](https://dashboard.render.com/).
+3.  Click **New +** -> **Blueprint**.
+4.  Connect your repository.
+5.  Render will auto-detect `render.yaml` and deploy the Server, Clients, and API.
 
 ## 4. Phase IV: Operationalization
 
