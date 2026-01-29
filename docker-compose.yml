@@ -1,0 +1,45 @@
+version: '3'
+
+services:
+  server:
+    build: .
+    command: python server/server_app.py
+    environment:
+      - NUM_ROUNDS=5
+      - SERVER_ADDRESS=0.0.0.0:8080
+    ports:
+      - "8080:8080"
+    networks:
+      - fl-net
+
+  client_1:
+    build: .
+    command: python client/client_app.py
+    depends_on:
+      - server
+    environment:
+      - SERVER_ADDRESS=server:8080
+      - PARTITION_ID=0
+      - NUM_CLIENTS=2
+    networks:
+      - fl-net
+    volumes:
+      - ./.medmnist:/root/.medmnist # Cache dataset to avoid re-downloading inside container
+
+  client_2:
+    build: .
+    command: python client/client_app.py
+    depends_on:
+      - server
+    environment:
+      - SERVER_ADDRESS=server:8080
+      - PARTITION_ID=1
+      - NUM_CLIENTS=2
+    networks:
+      - fl-net
+    volumes:
+      - ./.medmnist:/root/.medmnist
+
+networks:
+  fl-net:
+    driver: bridge

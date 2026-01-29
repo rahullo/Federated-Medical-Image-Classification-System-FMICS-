@@ -1,0 +1,68 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fl-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: fl-server
+  template:
+    metadata:
+      labels:
+        app: fl-server
+    spec:
+      containers:
+      - name: fl-server
+        image: fmics:latest # Assumes image is built and available
+        imagePullPolicy: IfNotPresent
+        command: ["python", "server/server_app.py"]
+        env:
+        - name: NUM_ROUNDS
+          value: "10"
+        - name: SERVER_ADDRESS
+          value: "0.0.0.0:8080"
+        ports:
+        - containerPort: 8080
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fl-server
+spec:
+  selector:
+    app: fl-server
+  ports:
+    - protocol: TCP
+      port: 8080
+      targetPort: 8080
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fl-client
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: fl-client
+  template:
+    metadata:
+      labels:
+        app: fl-client
+    spec:
+      containers:
+      - name: fl-client
+        image: fmics:latest
+        imagePullPolicy: IfNotPresent
+        command: ["python", "client/client_app.py"]
+        env:
+        - name: SERVER_ADDRESS
+          value: "fl-server:8080"
+        - name: NUM_CLIENTS
+          value: "2"
+        # Partition assignment in K8s is tricky without StatefulSets or an external coordinator.
+        # For simplicity, we might just let them pick random partitions or duplicate data for now.
+        # Ideally, we used a StatefulSet with ordinary index.

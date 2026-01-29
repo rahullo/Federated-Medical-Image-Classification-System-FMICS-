@@ -1,0 +1,11 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: 'fmics_server'
+    static_configs:
+      - targets: ['host.docker.internal:8080'] # Assuming server exposes /metrics
+  
+  - job_name: 'fmics_inference'
+    static_configs:
+      - targets: ['host.docker.internal:8000']
